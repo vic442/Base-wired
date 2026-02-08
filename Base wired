@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/access/Ownable.sol";
+
+/**
+ * @title TheFirstWired
+ * @dev Connects physical hardware states to the Base Network.
+ */
+contract BaseWired is Ownable {
+    struct Device {
+        bool isActive;
+        uint256 lastPulse; // Heartbeat from the "wired" device
+        string location;
+    }
+
+    mapping(bytes32 => Device) public wiredDevices;
+
+    event DeviceLinked(bytes32 indexed deviceId, string location);
+    event CommandSent(bytes32 indexed deviceId, string command);
+
+    constructor() Ownable(msg.sender) {}
+
+    // Link a new "Wired" hardware device to Base
+    function linkDevice(bytes32 _deviceId, string memory _location) external onlyOwner {
+        wiredDevices[_deviceId] = Device({
+            isActive: true,
+            lastPulse: block.timestamp,
+            location: _location
+        });
+        emit DeviceLinked(_deviceId, _location);
+    }
+
+    // Send a "Pulse" from the physical hardware to verify it's still online
+    function heartbeat(bytes32 _deviceId) external {
+        require(wiredDevices[_deviceId].isActive, "Device not registered");
+        wiredDevices[_deviceId].lastPulse = block.timestamp;
+    }
+
+    // Send an on-chain command to the wired device (e.g., "UNLOCK", "START")
+    function sendCommand(bytes32 _deviceId, string calldata _command) external onlyOwner {
+        emit CommandSent(_deviceId, _command);
+    }
+}
